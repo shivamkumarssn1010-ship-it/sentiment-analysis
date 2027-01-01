@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis System | NLP & ML</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #f0f4f8; color: #1e293b; padding: 30px 15px; }
+        .container { max-width: 850px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { font-size: 26px; color: #0f172a; margin-bottom: 6px; }
+        .header p { color: #64748b; font-size: 14px; }
+        .card { background: #ffffff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-bottom: 24px; }
+        textarea { width: 100%; height: 110px; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 15px; resize: vertical; outline: none; }
+        textarea:focus { border-color: #2563eb; }
+        .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+        button { background: #2563eb; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        button:hover { background: #1d4ed8; }
+        .btn-danger { background: #ef4444; font-size: 13px; padding: 7px 14px; }
+        .btn-danger:hover { background: #dc2626; }
+        .error { color: #dc2626; margin-top: 10px; font-size: 14px; font-weight: 500; }
+        .badge { display: inline-block; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 15px; }
+        .Positive { background: #dcfce7; color: #166534; }
+        .Neutral { background: #fef9c3; color: #854d0e; }
+        .Negative { background: #fee2e2; color: #991b1b; }
+        .prob-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+        .prob-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; text-align: center; }
+        .prob-box h4 { font-size: 13px; color: #64748b; margin-bottom: 4px; }
+        .prob-box span { font-size: 18px; font-weight: 700; color: #0f172a; }
+        .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .small-badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Sentiment Analysis System</h1>
+        <p>NLP (TF-IDF Unigram &amp; Bigram) + Logistic Regression | LNCT University Minor Project</p>
+    </div>
+
+    <div class="card">
+        <form method="POST">
+            {% csrf_token %}
+            <textarea name="user_text" placeholder="Enter a tweet, review, or sentence (e.g., 'The flight was delayed for 3 hours and the staff was rude')...">{% if result %}{{ result.user_text }}{% endif %}</textarea>
+            <div class="btn-row">
+                <button type="submit">Analyze Sentiment</button>
+            </div>
+            {% if error_msg %}
+                <p class="error">{{ error_msg }}</p>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if result %}
+    <div class="card">
+        <h3 style="margin-bottom: 12px;">Prediction Result:
+            <span class="badge {{ result.predicted_sentiment }}">{{ result.predicted_sentiment }}</span>
+        </h3>
+        <p style="color: #475569; font-size: 14px;"><strong>Input Text:</strong> "{{ result.user_text }}"</p>
+
+        <div class="prob-grid">
+            <div class="prob-box">
+                <h4>Positive Probability</h4>
+                <span>{{ result.positive_prob }}%</span>
+            </div>
+            <div class="prob-box">
+                <h4>Neutral Probability</h4>
+                <span>{{ result.neutral_prob }}%</span>
+            </div>
+            <div class="prob-box">
+                <h4>Negative Probability</h4>
+                <span>{{ result.negative_prob }}%</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="history-header">
+            <h3>Prediction History (SQLite)</h3>
+            {% if history %}
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit" name="clear_history" class="btn-danger">Clear History</button>
+            </form>
+            {% endif %}
+        </div>
+
+        {% if history %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Entered Text</th>
+                    <th>Sentiment</th>
+                    <th>Pos / Neu / Neg (%)</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in history %}
+                <tr>
+                    <td>{{ item.user_text|truncatechars:55 }}</td>
+                    <td><span class="small-badge {{ item.predicted_sentiment }}">{{ item.predicted_sentiment }}</span></td>
+                    <td>{{ item.positive_prob }}% / {{ item.neutral_prob }}% / {{ item.negative_prob }}%</td>
+                    <td>{{ item.created_at|date:"d M, H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color: #64748b; font-size: 14px;">No predictions yet. Enter text above to test the model.</p>
+        {% endif %}
+    </div>
+</div>
+</body>
+</html>
